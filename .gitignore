@@ -1,0 +1,6 @@
+node_modules/
+dist/
+cards/
+test/pictures/
+.DS_Store
+.env

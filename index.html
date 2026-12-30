@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Make your Followland character</title>
+<meta name="description" content="Pick a look, a job and something to carry. Then send your code to @promptedonce to join Followland.">
+<link rel="stylesheet" href="/src/page.css">
+</head>
+<body>
+<div id="view"><canvas id="stage" aria-label="Your character"></canvas><div id="tag"></div></div>
+<main>
+  <h1>Make your Followland character</h1>
+  <p id="problem" role="alert" hidden></p>
+  <label class="row"><b>Nickname</b><input id="name" autocomplete="off" spellcheck="false" placeholder="Up to 12 letters, not your full name"></label>
+  <div id="choices"></div>
+  <button id="random">Surprise me</button>
+  <section>
+    <h2>Send it in</h2>
+    <p>Follow <a href="https://www.instagram.com/promptedonce/">@promptedonce</a>, then comment this code on the newest video or send it as a message.</p>
+    <code id="code"></code>
+    <div class="buttons"><button id="copy" class="main">Copy code</button><button id="save">Save picture</button></div>
+    <p class="small">This page sends nothing anywhere. Your nickname and username can be shown in our videos. If you don't want that, say so when you send the code. You can also ask to be taken out later.</p>
+  </section>
+  <section>
+    <h2>Or let your AI help</h2>
+    <p>Paste this into Claude Code or another coding agent.</p>
+    <pre id="prompt">Clone https://github.com/benchwerk/followland and help me make my character for Followland.
+Follow AGENTS.md. Ask me who I want to be, then show me the picture and give me the code to send.</pre>
+    <button id="copyprompt">Copy prompt</button>
+  </section>
+</main>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
