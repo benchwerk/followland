@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { B, T, Shape, ball, block, lathe, q as few, rod, ss, torus, tube } from './shape'
-import type { CLOTHES, HAIR, ITEMS } from './look'
+import type { BODY, CLOTHES, HAIR, ITEMS } from './look'
 
 /* Sizes in metres. A person is about 1.5 m tall and three heads high, faces +z and stands on y = 0. */
 export const HIP = 0.43, LEG_X = 0.095, SHOULDER = 0.835, ARM_X = 0.185, HAND = 0.475, ANKLE = 0.07, NECK = 0.93
@@ -54,6 +54,27 @@ export function body() {
   const smile: [number, number, number][] = [-0.17, -0.09, 0, 0.09, 0.17].map((a) => { const q = headAt(dir(a, -0.37 + 2.2 * a * a), 0); return [q.x, q.y, q.z] })
   s.add(tube(smile, 0.0062, 14, 6), { bone: B.head, tint: T.skin, color: '#8a4038' })
   return s.build()
+}
+
+export const faces: Record<(typeof BODY)[number], (() => THREE.BufferGeometry) | null> = {
+  neutral: null,
+  female() {
+    const s = new Shape(), at = (yaw: number, pitch: number, grow: number): [number, number, number] => { const q = headAt(dir(yaw, pitch), grow); return [q.x, q.y, q.z] }
+    for (const k of [-1, 1]) {
+      s.add(tube([at(k * 0.25, 0.065, 0.012), at(k * 0.36, 0.125, 0.016), at(k * 0.47, 0.085, 0.014), at(k * 0.55, 0.125, 0.012)], 0.0075, 14, 6), { bone: B.eye, color: '#241c1c' })
+      s.add(tube([at(k * 0.46, 0.06, 0.012), at(k * 0.56, 0.075, 0.013)], 0.006, 6, 6), { bone: B.eye, color: '#241c1c' })
+    }
+    s.add(tube([-0.1, -0.05, 0, 0.05, 0.1].map((a) => at(a, -0.385 + 2.2 * a * a, 0.001)), 0.0105, 14, 8), { bone: B.head, tint: T.skin, color: '#c25a55' })
+    return s.build()
+  },
+  male() {
+    const s = new Shape()
+    for (const k of [-1, 1]) {
+      const brow = [-0.13, -0.02, 0.12].map((a, i) => { const q = headAt(dir(k * (0.36 + a), 0.2 + (i === 1 ? 0.035 : 0)), 0.005); return [q.x, q.y, q.z] as [number, number, number] })
+      s.add(tube(brow, 0.0145, 10, 8), { bone: B.head, tint: T.hair, color: '#b0a8a8' })
+    }
+    return s.build()
+  },
 }
 
 /** Height of the hairline around the head: over the forehead, in front of the ear, down the neck. */

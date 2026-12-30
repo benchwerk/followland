@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { reach } from './extras'
 import type { Look } from './look'
 import { People, SUN, type Person } from './people'
 
@@ -37,9 +38,10 @@ const sea = new THREE.Mesh(new THREE.PlaneGeometry(600, 600).rotateX(-Math.PI / 
 diffuseColor.rgb=mix(vec3(.14,.60,.58),vec3(.05,.27,.40),smoothstep(5.,17.,d))*(.72+.5*w);diffuseColor.rgb=mix(vec3(.93,.95,.9),diffuseColor.rgb,smoothstep(5.05,5.45,d+.35*n2(vG.xz*3.)));`))
 scene.add(sky, sun, island, sea)
 
-let people: People | null = null, person: Person, changed = -9
+let people: People | null = null, person: Person, far = { top: 0, side: 0 }, changed = -9
 export function wear(look: Look, now: number) {
   if (people) { scene.remove(people.group); people.dispose() }
+  far = reach(look.extras)
   person = { look, x: 0, z: 0, turn: look.item === 'guitar' ? 0.95 : 0.12, size: 1, phase: 0, walk: 0, wave: 0, hop: 0 }
   people = new People([person]); scene.add(people.group); changed = now
 }
@@ -48,11 +50,12 @@ function frame(t: number, width: number, height: number, ratio: number) {
   renderer.setPixelRatio(ratio); renderer.setSize(width, height, false)
   camera.aspect = width / height; camera.updateProjectionMatrix()
   const tan = Math.tan(Math.PI / 12), card = height / width > 1.6, away = Math.max((card ? (person.look.item === 'umbrella' ? 3.95 : 3.45) : 2.55) / 2 / tan, 1.9 / 2 / tan / camera.aspect)
-  camera.position.set(0.25, 1.35, away); camera.lookAt(0, card ? 0.74 : 0.98, 0); camera.updateMatrixWorld()
+  const zoom = Math.max(1, headTop() / 1.96, (far.top + 0.1) / (card ? 1.6 : 1.96), (far.side + 0.12) / (tan * camera.aspect * away))
+  camera.position.set(0.25, 1.35 * Math.sqrt(zoom), away * zoom); camera.lookAt(0, (card ? 0.74 : 0.98) * zoom, 0); camera.updateMatrixWorld()
   people?.update(t, camera); renderer.render(scene, camera)
 }
 
-const headTop = () => person.look.item === 'umbrella' ? 1.95 : ({ bun: 1.84, curly: 1.76 } as Record<string, number>)[person.look.hair] ?? 1.68
+const headTop = () => Math.max(far.top + 0.1, person.look.item === 'umbrella' ? 1.95 : ({ bun: 1.84, curly: 1.76 } as Record<string, number>)[person.look.hair] ?? 1.68)
 const view = document.querySelector<HTMLElement>('#view')!, still = matchMedia('(prefers-reduced-motion: reduce)')
 /** Returns the top of the head in page pixels, for the name tag. */
 export function draw(t: number) {

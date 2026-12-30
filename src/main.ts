@@ -1,18 +1,19 @@
 import { makeCard } from './card'
-import { CLOTHES, CLOTHES_COLOR, HAIR, HAIR_COLOR, ITEMS, JOBS, SKIN, parseLook, writeLook, type Look } from './look'
+import design from '../DESIGN.md?raw'
+import { BODY, CLOTHES, CLOTHES_COLOR, HAIR, HAIR_COLOR, ITEMS, JOBS, SKIN, toColor, parseLook, writeLook, type Look } from './look'
 import { draw, picture, wear } from './scene'
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
-const problem = $('problem'), name = $<HTMLInputElement>('name'), tag = $('tag'), clock = () => performance.now() / 1000
+const problem = $('problem'), name = $<HTMLInputElement>('name'), role = $<HTMLInputElement>('role'), paste = $<HTMLTextAreaElement>('paste'), tag = $('tag'), clock = () => performance.now() / 1000
 const skins = Object.fromEntries(SKIN.map((c, i) => [i + 1, c]))
 let look: Look = { ...parseLook('PO1;x;curly;red;3;apron;white;baker;bread'), name: '' }
 
 type Row = [title: string, key: keyof Look, values: readonly string[], colors?: Record<string, string>]
 const rows: Row[] = [
-  ['Job', 'job', JOBS], ['Clothes', 'clothes', CLOTHES], ['Clothes color', 'clothesColor', Object.keys(CLOTHES_COLOR), CLOTHES_COLOR], ['Carries', 'item', ITEMS],
+  ['Body', 'body', BODY], ['Role ideas', 'job', JOBS], ['Clothes', 'clothes', CLOTHES], ['Clothes color', 'clothesColor', Object.keys(CLOTHES_COLOR), CLOTHES_COLOR], ['Carries', 'item', ITEMS],
   ['Hair', 'hair', HAIR], ['Hair color', 'hairColor', Object.keys(HAIR_COLOR), HAIR_COLOR], ['Skin', 'skin', Object.keys(skins), skins],
 ]
-const buttons: [HTMLButtonElement, keyof Look, string][] = []
+const buttons: [HTMLButtonElement, keyof Look, string][] = [], mixers: [HTMLInputElement, keyof Look, Record<string, string>][] = []
 for (const [title, key, values, colors] of rows) {
   const row = document.createElement('div'), head = document.createElement('b'), options = document.createElement('div')
   row.className = 'row'; row.role = 'group'; row.ariaLabel = title; head.textContent = title; options.className = 'options'; row.append(head, options)
@@ -22,6 +23,10 @@ for (const [title, key, values, colors] of rows) {
     b.onclick = () => change({ [key]: key === 'skin' ? Number(v) : v })
     options.append(b); buttons.push([b, key, v])
   }
+  if (colors) {
+    const own = document.createElement('input'); own.type = 'color'; own.ariaLabel = own.title = `Any ${title.toLowerCase()}`
+    own.oninput = () => change({ [key]: own.value.slice(1) }); options.append(own); mixers.push([own, key, colors])
+  }
   $('choices').append(row)
 }
 
@@ -29,10 +34,13 @@ function say(text: string) { problem.textContent = text; problem.hidden = !text 
 function valid() { try { return parseLook(writeLook(look)) } catch { return null } }
 function change(part: Partial<Look>) {
   look = { ...look, ...part }; say('')
-  if (Object.keys(part).some((k) => k !== 'name')) wear(look, clock())
+  if (Object.keys(part).some((k) => k !== 'name' && k !== 'job')) wear(look, clock())
   for (const [b, key, v] of buttons) b.ariaPressed = String(String(look[key]) === v)
+  for (const [input, key, colors] of mixers) { const v = String(look[key]); input.value = toColor(v, colors); input.classList.toggle('on', !(v in colors)) }
+  if (role.value.trim() !== look.job) role.value = look.job
+  $('own').hidden = !look.extras.length; $('own').firstElementChild!.textContent = `Your own design is on: ${look.extras.length} ${look.extras.length === 1 ? 'shape' : 'shapes'}.`
   const ok = valid(); tag.textContent = look.name.trim() || 'your name'
-  $('code').textContent = ok ? writeLook(ok) : 'Add a nickname to get your code'
+  $('code').textContent = ok ? writeLook(ok) : 'Add a nickname and a role to get your code'
   history.replaceState(null, '', ok ? '#' + encodeURIComponent(writeLook(ok)) : location.pathname + location.search)
 }
 function read() {
@@ -42,10 +50,18 @@ function read() {
 }
 
 name.oninput = () => change({ name: name.value })
-$('random').onclick = () => { const one = <T>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)]; change(Object.fromEntries(rows.map(([, k, v]) => [k, k === 'skin' ? Number(one(v)) : one(v)]))) }
-function needName() { const ok = valid(); if (!ok) { say('Add a nickname first: 1 to 12 letters or numbers.'); name.focus() } return ok }
+role.oninput = () => change({ job: role.value.trim() })
+paste.oninput = () => {
+  const line = paste.value.replace(/([,;/])\s*\n\s*/g, '$1').replace(/\s*\n\s*(?=[,;/])/g, '').match(/PO[12];[^`*"“”\n]*/i)?.[0]
+  if (!line) return say(paste.value.trim() ? 'A code starts with PO2;' : '')
+  try { const l = parseLook(line); name.value = l.name; change(l); paste.value = '' } catch (e) { say((e as Error).message) }
+}
+$('plain').onclick = () => change({ extras: [] })
+$('copydesign').onclick = () => void copy($('copydesign'), design)
+$('random').onclick = () => { const one = <T>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)]; change({ extras: [], ...Object.fromEntries(rows.map(([, k, v]) => [k, k === 'skin' ? Number(one(v)) : one(v)])) }) }
+function needName() { const ok = valid(); if (!ok) { const named = look.name.trim() && !/[^\p{L}\p{M}\p{N} _-]/u.test(look.name) && look.name.trim().length < 13; say(named ? 'Add a role first: up to 24 letters or numbers.' : 'Add a nickname first: 1 to 12 letters or numbers.'); (named ? role : name).focus() } return ok }
 async function copy(button: HTMLElement, text: string) {
-  const old = button.textContent
+  const old = (button.dataset.label ??= button.textContent!)
   try { await navigator.clipboard.writeText(text); button.textContent = 'Copied'; setTimeout(() => (button.textContent = old), 1500) } catch { say('Your browser blocked copying. Select the text and copy it by hand.') }
 }
 $('copy').onclick = () => { const ok = needName(); if (ok) void copy($('copy'), writeLook(ok)) }
