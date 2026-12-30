@@ -16,7 +16,8 @@ await check('bad codes are refused', () => { for (const b of [good.replace('brea
 await check('own designs, free roles and free colors are read', () => {
   assert.equal(writeLook(parseLook(dragon)), dragon); assert.equal(parseLook(dragon).extras.length, 5)
   const free = 'PO2;Zed;male;short;12ab9f;4fa36b;suit;ff8800;none;Dragon Tamer'; assert.equal(writeLook(parseLook(free)), free); assert.equal(writeLook(parseLook(free.replace('12ab9f', '#12AB9F'))), free)
-  assert.equal(parseLook(good).body, 'neutral'); assert.equal(writeLook(parseLook('PO2;Milo;neutral;curly;red;3;apron;white;bread;baker')), good)
+  for (const v of [dragon + ';', dragon + '.', dragon + '/', dragon.replaceAll('-', '–'), dragon.replaceAll('-', '−'), '\u200b' + dragon + '\u200b']) assert.equal(writeLook(parseLook(v)), dragon)
+  assert.equal(parseLook(free + ';none').extras.length, 0); assert.equal(parseLook(good).body, 'neutral'); assert.equal(writeLook(parseLook('PO2;Milo;neutral;curly;red;3;apron;white;bread;baker')), good)
 })
 await check('DESIGN.md lists every choice', () => { const t = design; for (const [k, l] of [['body', BODY], ['hair', HAIR], ['hair color', Object.keys(HAIR_COLOR)], ['clothes', CLOTHES], ['clothes color', Object.keys(CLOTHES_COLOR)], ['item', ITEMS]]) assert.ok(t.includes(`| ${k} | ${l.join(', ')} |`), k); for (const w of [...ON, ...KINDS]) assert.match(t, new RegExp(`\\b${w}\\b`)); assert.ok(t.includes(`up to ${MAX_SHAPES} simple shapes`) && t.includes(`at most ${MAX_CODE} characters`)) })
 
@@ -42,6 +43,24 @@ try {
       await p.run(`document.querySelector('[data-tab=Custom]').click();document.querySelector('#paste').scrollIntoView({block:'end'})`); await new Promise((r) => setTimeout(r, 200))
       assert.equal(await p.run(`(()=>{const e=document.querySelector('#problem'),r=e.getBoundingClientRect();return e.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))})()`), true, 'the message is hidden'); await p.photo(path.join(out, name + '-problem.jpg'))
       await put(good); await p.run(`document.querySelector('[data-tab=Clothes]').click();scrollTo(0,0)`)
+    })
+    await check(`${name}: a pasted code stays visible and follows later changes`, async () => {
+      const box = () => p.run(`document.querySelector('#paste').value`)
+      await p.run(`(()=>{document.querySelector('[data-tab=Custom]').click();const t=document.querySelector('#paste');t.focus();t.value=${JSON.stringify(dragon)};t.dispatchEvent(new Event('input'))})()`); assert.equal(await box(), dragon)
+      await new Promise((r) => setTimeout(r, 700)); await p.photo(path.join(out, name + '-custom.jpg'))
+      await p.run(`document.querySelector('#paste').blur();document.querySelector('[data-pick="body:male"]').click()`); assert.equal(await box(), dragon.replace(';neutral;', ';male;'))
+      await p.run(`document.querySelector('#plain').click()`); assert.equal((await box()).split(';').length, 10); await p.run(`document.querySelector('[data-tab=Clothes]').click();scrollTo(0,0)`)
+    })
+    await check(`${name}: Random updates a focused paste box, a code with a mistake stays`, async () => {
+      const put = (v) => p.run(`(()=>{const t=document.querySelector('#paste');t.focus();t.value=${JSON.stringify(v)};t.dispatchEvent(new Event('input'))})()`), box = () => p.run(`document.querySelector('#paste').value`)
+      await p.run(`document.querySelector('[data-tab=Custom]').click()`); await put(dragon); await p.run(`document.querySelector('#random').click()`)
+      assert.notEqual(await box(), dragon); assert.equal(await box(), await p.run(`document.querySelector('#code').textContent`))
+      const bad = dragon.replace('horn', 'gun'); await put(bad); await p.run(`document.querySelector('[data-pick="body:male"]').click()`); assert.equal(await box(), bad)
+      await put(dragon); await p.run(`document.querySelector('[data-tab=Clothes]').click();scrollTo(0,0)`)
+    })
+    await check(`${name}: the share button sends the picture and the code`, async () => {
+      const r = await p.run(`(async()=>{const m=window.matchMedia;window.matchMedia=(q)=>q.includes('coarse')?{matches:true}:m(q);let got;Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>true});Object.defineProperty(navigator,'share',{configurable:true,value:async(d)=>{got=d}});document.querySelector('#save').click();for(let i=0;i<60&&!got;i++)await new Promise(r=>setTimeout(r,100));window.matchMedia=m;return got&&{text:got.text,name:got.files[0].name,type:got.files[0].type,big:got.files[0].size>50000}})()`)
+      assert.deepEqual(r, { text: await p.run(`document.querySelector('#code').textContent`), name: 'followland-Ember.png', type: 'image/png', big: true })
     })
     await check(`${name}: paste an own design, then change the role`, async () => {
       await p.run(`(()=>{const t=document.querySelector('#paste');t.value=${JSON.stringify('Here is your code:\n```\n' + dragon + '\n```')};t.dispatchEvent(new Event('input'))})()`); assert.equal(await p.run(`document.querySelector('#code').textContent`), dragon)

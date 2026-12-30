@@ -62,14 +62,15 @@ const writeExtra = (e: Extra) => [e.on, e.kind, e.color + (e.glow ? '!' : ''), .
  * PO1;name;hair;haircolor;skin;clothes;clothescolor;job;item   the first version, still read
  */
 export function parseLook(line: string): Look {
-  let p = line.normalize('NFC').trim().split(';').map((s) => s.trim())
+  // Chats like to add a full stop, long dashes or invisible characters.
+  let p = line.normalize('NFC').replace(/[\u200b\u2060\ufeff]/g, '').replace(/[\u2010-\u2015\u2212]/g, '-').trim().replace(/[;.\s]+$/, '').split(';').map((s) => s.trim())
   if (p[0].toUpperCase() === 'PO1' && p.length === 9) p = ['PO2', p[1], 'neutral', p[2], p[3], p[4], p[5], p[6], p[8], pick('job', p[7], JOBS)]
   else if (p[0].toUpperCase() !== 'PO2' || p.length < 10 || p.length > 11) throw new Error('A code starts with PO2 and has 10 parts, or 11 with an own design')
   if (!text(p[1], 12, '')) throw new Error('The nickname needs 1 to 12 letters or numbers')
   if (!text(p[9], 24, "'&")) throw new Error('The role needs 1 to 24 letters or numbers')
   const skin = /^[1-6]$/.test(p[5]) ? Number(p[5]) : hex(p[5])
   if (!skin) throw new Error('Skin is a number from 1 to 6, or a color with six hex digits')
-  const shapes = (p[10] ?? '').split('/').map((s) => s.trim()).filter(Boolean)
+  const shapes = (p[10] ?? '').split('/').map((s) => s.trim()).filter((s) => s && s.toLowerCase() !== 'none')
   if (shapes.length > MAX_SHAPES) throw new Error(`An own design has up to ${MAX_SHAPES} shapes, this one has ${shapes.length}`)
   const look: Look = {
     name: p[1],

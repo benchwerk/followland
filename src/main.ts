@@ -8,6 +8,7 @@ const problem = $('problem'), name = $<HTMLInputElement>('name'), role = $<HTMLI
 const skins = Object.fromEntries(SKIN.map((c, i) => [i + 1, c]))
 let look: Look = { ...parseLook('PO1;x;curly;red;3;apron;white;baker;bread'), name: '' }
 
+let pasted = false
 type Row = [title: string, key: keyof Look, values: readonly string[], colors?: Record<string, string>]
 const tabs: [string, Row[]][] = [
   ['Body', [['Body', 'body', BODY], ['Skin', 'skin', Object.keys(skins), skins]]],
@@ -57,6 +58,7 @@ function change(part: Partial<Look>) {
   $('plain').hidden = !look.extras.length
   const ok = valid(); tag.textContent = look.name.trim() || '?'
   $('code').textContent = ok ? writeLook(ok) : ''; $('code').hidden = true
+  if (ok && pasted) paste.value = writeLook(ok)
   history.replaceState(null, '', ok ? '#' + encodeURIComponent(writeLook(ok)) : location.pathname + location.search)
 }
 function read() {
@@ -68,9 +70,10 @@ function read() {
 name.oninput = () => change({ name: name.value })
 role.oninput = () => change({ job: role.value.trim() })
 paste.oninput = () => {
+  pasted = false
   const line = paste.value.replace(/([,;/])\s*\n\s*/g, '$1').replace(/\s*\n\s*(?=[,;/])/g, '').match(/PO[12];[^`*"“”\n]*/i)?.[0]
-  if (!line) return say(paste.value.trim() ? 'A code starts with PO2;' : '')
-  try { const l = parseLook(line); name.value = l.name; change(l); paste.value = '' } catch (e) { say((e as Error).message) }
+  if (!line) return say(paste.value.trim() ? 'No code found. It starts with PO2;' : '')
+  try { const l = parseLook(line); name.value = l.name; change(l); pasted = true } catch (e) { say(`The code has a mistake. Tell the chat: ${(e as Error).message}`) }
 }
 $('plain').onclick = () => change({ extras: [] })
 $('copydesign').onclick = () => void copy($('copydesign'), design).then((done) => { if (!done) open('https://github.com/benchwerk/followland/blob/main/DESIGN.md') })
@@ -82,11 +85,15 @@ async function copy(button: HTMLElement, text: string) {
   return true
 }
 $('copy').onclick = () => { const ok = needName(); if (ok) void copy($('copy'), writeLook(ok)).then((done) => { if (!done) { say('Copying is blocked here. Select the code and copy it.'); $('code').hidden = false; $('code').scrollIntoView({ block: 'end' }) } }) }
+const shares = () => matchMedia('(pointer: coarse)').matches && !!navigator.canShare?.({ files: [new File([], 'x.png', { type: 'image/png' })] })
+$('save').textContent = shares() ? 'Share' : 'Save picture'
 $('save').onclick = async () => {
   const ok = needName(); if (!ok) return
+  // Instagram and some other apps keep only the picture, so the code is on the clipboard too.
+  if (shares()) void copy($('copy'), writeLook(ok))
   const blob = await new Promise<Blob>(async (r) => (await makeCard(ok)).toBlob((b) => r(b!), 'image/png'))
   const file = new File([blob], `followland-${ok.name.replace(/\s+/g, '-')}.png`, { type: 'image/png' })
-  if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }) } catch (e) { if ((e as Error).name !== 'AbortError') say('Saving failed. Take a screenshot instead.') } return }
+  if (shares()) { try { await navigator.share({ files: [file], text: writeLook(ok) }) } catch (e) { if ((e as Error).name !== 'AbortError') say('Sharing failed. Take a screenshot and use Copy code.') } return }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000)
 }
 
