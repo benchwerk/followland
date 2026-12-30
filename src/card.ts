@@ -21,11 +21,10 @@ export async function makeCard(look: Look) {
   g.beginPath(); g.moveTo(526, y + 37); g.lineTo(554, y + 37); g.lineTo(540, y + 53); g.fill()
   g.fillStyle = '#16181a'; g.fillText(look.name, 540, y + 1)
 
-  g.fillStyle = '#0b0c10e6'; g.beginPath(); g.roundRect(70, 1452, 940, 284, 36); g.fill()
-  g.fillStyle = '#f5f6f8'; fit(`${look.job[0].toUpperCase() + look.job.slice(1)}, new in town`, '700 $ Grotesk', 50, 860)
-  g.fillText(`${look.job[0].toUpperCase() + look.job.slice(1)}, new in town`, 540, 1512)
-  const parts = writeLook(look).split(';'), lines = look.extras.length ? ['One of a kind', `own design, ${look.extras.length} ${look.extras.length > 1 ? 'shapes' : 'shape'}`] : [parts.slice(0, 5).join(';') + ';', parts.slice(5).join(';')]
-  g.fillStyle = '#c9ced8'; lines.forEach((l, i) => { fit(l, '$ Mono', 36, 860); g.fillText(l, 540, 1575 + i * 44) })
-  g.drawImage(mark, 540 - 170, 1641, 340, 90)
+  const lines = look.extras.length ? [] : writeLook(look).split(/;(?=[^;]*(?:;[^;]*){3}$)/).map((l, i) => (i ? l : l + ';')), role = look.job[0].toUpperCase() + look.job.slice(1), h = lines.length ? 284 : 196, top = 1736 - h
+  g.fillStyle = '#0b0c10e6'; g.beginPath(); g.roundRect(70, top, 940, h, 36); g.fill()
+  g.fillStyle = '#f5f6f8'; fit(role, '700 $ Grotesk', 54, 860); g.fillText(role, 540, top + 60)
+  g.fillStyle = '#c9ced8'; lines.forEach((l, i) => { fit(l, '$ Mono', 36, 860); g.fillText(l, 540, top + 123 + i * 44) })
+  g.drawImage(mark, 540 - 170, 1736 - 95, 340, 90)
   return c
 }

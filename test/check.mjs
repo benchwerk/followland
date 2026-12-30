@@ -22,20 +22,26 @@ await check('DESIGN.md lists every choice', () => { const t = design; for (const
 
 const b = await start({ gpu: !process.argv.includes('--no-gpu') })
 try {
-  for (const [name, size] of [['phone', [390, 844, 2]], ['laptop', [1280, 800, 1]]]) {
+  for (const [name, size] of [['small phone', [320, 568, 2]], ['phone', [390, 844, 2]], ['laptop', [1280, 800, 1]]]) {
     const p = await b.open('', size)
     await check(`${name}: make a character by hand`, async () => {
       await p.run(`document.querySelector('#save').click()`); assert.match(await p.run(`document.querySelector('#problem').textContent`), /nickname/)
-      await p.run(`(()=>{const n=document.querySelector('#name');n.value='Nova';n.dispatchEvent(new Event('input'));for(const v of ['job:knight','clothes:armor','clothesColor:red','item:sword','hair:long','hairColor:black','skin:5'])document.querySelector('[data-pick="'+v+'"]').click()})()`)
+      await p.run(`(()=>{const n=document.querySelector('#name');n.value='Nova';n.dispatchEvent(new Event('input'));const r=document.querySelector('#role');r.value='knight';r.dispatchEvent(new Event('input'));for(const v of ['body:neutral','clothes:armor','clothesColor:red','item:sword','hair:long','hairColor:black','skin:5'])document.querySelector('[data-pick="'+v+'"]').click()})()`)
       assert.equal(await p.run(`document.querySelector('#code').textContent`), 'PO1;Nova;long;black;5;armor;red;knight;sword'); assert.equal(await p.run(`document.querySelector('#problem').hidden`), true)
+    })
+    await check(`${name}: arrow keys change the tab, a blocked copy shows the code`, async () => {
+      const key = (k) => p.run(`document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'${k}',bubbles:true}))`), tab = () => p.run(`document.querySelector('#tabs [aria-selected=true]').textContent`)
+      await p.run(`document.querySelector('#tabs button').focus()`); await key('ArrowLeft'); assert.equal(await tab(), 'Custom'); await key('ArrowRight'); assert.equal(await tab(), 'Body')
+      await p.run(`Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:()=>Promise.reject()}});document.querySelector('#copy').click()`); await new Promise((r) => setTimeout(r, 200))
+      assert.equal(await p.run(`(()=>{const e=document.querySelector('#code'),r=e.getBoundingClientRect();return e.contains(document.elementFromPoint(r.left+20,r.top+10))&&e.contains(document.elementFromPoint(r.left+20,r.bottom-10))})()`), true, 'the code is hidden'); await p.run('scrollTo(0,0)')
     })
     await check(`${name}: a code split over lines or in bold still works, a bad one shows why`, async () => {
       const put = (t) => p.run(`(()=>{const t=document.querySelector('#paste');t.value=${JSON.stringify(t)};t.dispatchEvent(new Event('input'))})()`), code = () => p.run(`document.querySelector('#code').textContent`)
       for (const t of [dragon.replaceAll('/', '/\n'), dragon.replaceAll('/', '\n/'), `**${dragon}**`, `"${dragon}"`]) { await put(good); assert.equal(await code(), good); await put(t); assert.equal(await code(), dragon) }
       await put(dragon.replace('horn', 'gun')); assert.match(await p.run(`document.querySelector('#problem').textContent`), /gun/)
-      await p.run(`document.querySelector('#paste').scrollIntoView({block:'end'})`); await new Promise((r) => setTimeout(r, 200))
+      await p.run(`document.querySelector('[data-tab=Custom]').click();document.querySelector('#paste').scrollIntoView({block:'end'})`); await new Promise((r) => setTimeout(r, 200))
       assert.equal(await p.run(`(()=>{const e=document.querySelector('#problem'),r=e.getBoundingClientRect();return e.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))})()`), true, 'the message is hidden'); await p.photo(path.join(out, name + '-problem.jpg'))
-      await put(good); await p.run('scrollTo(0,0)')
+      await put(good); await p.run(`document.querySelector('[data-tab=Clothes]').click();scrollTo(0,0)`)
     })
     await check(`${name}: paste an own design, then change the role`, async () => {
       await p.run(`(()=>{const t=document.querySelector('#paste');t.value=${JSON.stringify('Here is your code:\n```\n' + dragon + '\n```')};t.dispatchEvent(new Event('input'))})()`); assert.equal(await p.run(`document.querySelector('#code').textContent`), dragon)

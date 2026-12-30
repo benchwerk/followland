@@ -4,46 +4,34 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Make your Followland character</title>
-<meta name="description" content="Pick a look, a role and something to carry. Then send your code to @promptedonce to join Followland.">
+<meta name="description" content="Make a character and move into Followland by @promptedonce.">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <meta property="og:title" content="Make your Followland character">
-<meta property="og:description" content="Be anything you can imagine, then move in. By @promptedonce.">
+<meta property="og:description" content="Then move in. By @promptedonce.">
 <meta property="og:image" content="https://benchwerk.github.io/followland/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="/src/page.css">
 </head>
 <body>
-<div id="view"><canvas id="stage" aria-label="Your character"></canvas><div id="tag"></div></div>
+<div id="view"><canvas id="stage" aria-label="Your character"></canvas><div id="tag"></div><a class="logo" href="https://www.instagram.com/promptedonce/"><img src="/src/logo.svg" alt="promptedonce" width="150" height="40"></a></div>
 <main>
-  <a class="logo" href="https://www.instagram.com/promptedonce/"><img src="/src/logo.svg" alt="promptedonce" width="188" height="50"></a>
-  <h1>Make your Followland character</h1>
+  <h1>Make your character</h1>
   <p id="problem" role="alert" hidden></p>
-  <label class="row"><b>Nickname</b><input id="name" autocomplete="off" spellcheck="false" placeholder="Up to 12 letters, not your full name"></label>
-  <section class="first">
-    <h2>Be anything you can imagine</h2>
-    <p>Copy the prompt into ChatGPT, Claude, Gemini or another AI chat. Tell it who you want to be, then paste the code it gives you here.</p>
-    <button id="copydesign" class="main">Copy prompt for any AI chat</button>
-    <label class="row"><b>Paste your code</b><textarea id="paste" rows="3" autocomplete="off" spellcheck="false" placeholder="PO2;Ember;neutral;..."></textarea></label>
-    <p id="own" hidden><span></span> <button id="plain">Remove it</button></p>
-  </section>
-  <h2>Or pick a look</h2>
-  <label class="row"><b>Role</b><input id="role" maxlength="24" autocomplete="off" spellcheck="false" placeholder="Anything: astronaut, dragon tamer"></label>
-  <div id="choices"></div>
-  <button id="random">Surprise me</button>
-  <section>
-    <h2>Send it in</h2>
-    <p>Follow <a href="https://www.instagram.com/promptedonce/">@promptedonce</a>, then comment this code on the newest video or send it as a message.</p>
-    <code id="code"></code>
-    <div class="buttons"><button id="copy" class="main">Copy code</button><button id="save">Save picture</button></div>
-    <p class="small">This page sends nothing anywhere. Your nickname and username can be shown in our videos. If you don't want that, say so when you send the code. You can also ask to be taken out later.</p>
-  </section>
-  <section>
-    <h2>For coding agents</h2>
-    <p>Claude Code and similar tools can also draw your character and fix it until you like it.</p>
-    <pre id="prompt">Clone https://github.com/benchwerk/followland and help me make my character for Followland.
-Follow AGENTS.md. Ask me who I want to be, then show me the picture and give me the code to send.</pre>
-    <button id="copyprompt">Copy prompt for coding agents</button>
-  </section>
+  <div class="two">
+    <label>Nickname<input id="name" autocomplete="off" spellcheck="false" placeholder="Not your full name"></label>
+    <label>Role<input id="role" maxlength="24" autocomplete="off" spellcheck="false" placeholder="Any role"></label>
+  </div>
+  <div id="tabs" role="tablist"></div>
+  <div id="panels"></div>
+  <div id="custom" role="tabpanel" hidden>
+    <p>Describe your character to ChatGPT or another AI chat. Start with this prompt.</p>
+    <button id="copydesign">Copy prompt</button>
+    <textarea id="paste" rows="3" autocomplete="off" spellcheck="false" aria-label="Code from the chat" placeholder="Paste the code from the chat"></textarea>
+    <button id="plain" hidden>Remove custom parts</button>
+  </div>
+  <code id="code" hidden></code>
+  <div id="actions"><button id="copy" class="main">Copy code</button><button id="save">Save picture</button><button id="random">Random</button></div>
+  <p class="small">Comment the code on the newest <a href="https://www.instagram.com/promptedonce/">@promptedonce</a> video to move in. Your name and username may be shown there, unless you tell us not to. <a href="https://github.com/benchwerk/followland">GitHub</a></p>
 </main>
 <script type="module" src="/src/main.ts"></script>
 </body>

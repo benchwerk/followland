@@ -9,17 +9,21 @@ const skins = Object.fromEntries(SKIN.map((c, i) => [i + 1, c]))
 let look: Look = { ...parseLook('PO1;x;curly;red;3;apron;white;baker;bread'), name: '' }
 
 type Row = [title: string, key: keyof Look, values: readonly string[], colors?: Record<string, string>]
-const rows: Row[] = [
-  ['Body', 'body', BODY], ['Role ideas', 'job', JOBS], ['Clothes', 'clothes', CLOTHES], ['Clothes color', 'clothesColor', Object.keys(CLOTHES_COLOR), CLOTHES_COLOR], ['Carries', 'item', ITEMS],
-  ['Hair', 'hair', HAIR], ['Hair color', 'hairColor', Object.keys(HAIR_COLOR), HAIR_COLOR], ['Skin', 'skin', Object.keys(skins), skins],
+const tabs: [string, Row[]][] = [
+  ['Body', [['Body', 'body', BODY], ['Skin', 'skin', Object.keys(skins), skins]]],
+  ['Hair', [['Hair', 'hair', HAIR], ['Hair color', 'hairColor', Object.keys(HAIR_COLOR), HAIR_COLOR]]],
+  ['Clothes', [['Clothes', 'clothes', CLOTHES], ['Clothes color', 'clothesColor', Object.keys(CLOTHES_COLOR), CLOTHES_COLOR]]],
+  ['Item', [['Item', 'item', ITEMS]]],
+  ['Custom', []],
 ]
+const rows = tabs.flatMap(([, r]) => r), panels: HTMLElement[] = []
 const buttons: [HTMLButtonElement, keyof Look, string][] = [], mixers: [HTMLInputElement, keyof Look, Record<string, string>][] = []
-for (const [title, key, values, colors] of rows) {
-  const row = document.createElement('div'), head = document.createElement('b'), options = document.createElement('div')
-  row.className = 'row'; row.role = 'group'; row.ariaLabel = title; head.textContent = title; options.className = 'options'; row.append(head, options)
+function row([title, key, values, colors]: Row) {
+  const options = document.createElement('div')
+  options.className = 'options'; options.role = 'group'; options.ariaLabel = title
   for (const v of values) {
     const b = document.createElement('button'); b.type = 'button'; b.dataset.pick = `${key}:${v}`
-    if (colors) { b.className = 'color'; b.style.background = colors[v]; b.ariaLabel = b.title = v } else b.textContent = v === 'none' ? 'nothing' : v
+    if (colors) { b.className = 'color'; b.style.background = colors[v]; b.ariaLabel = b.title = v } else b.textContent = v
     b.onclick = () => change({ [key]: key === 'skin' ? Number(v) : v })
     options.append(b); buttons.push([b, key, v])
   }
@@ -27,7 +31,19 @@ for (const [title, key, values, colors] of rows) {
     const own = document.createElement('input'); own.type = 'color'; own.ariaLabel = own.title = `Any ${title.toLowerCase()}`
     own.oninput = () => change({ [key]: own.value.slice(1) }); options.append(own); mixers.push([own, key, colors])
   }
-  $('choices').append(row)
+  return options
+}
+for (const [title, list] of tabs) {
+  const tab = document.createElement('button'), panel = list.length ? document.createElement('div') : $('custom')
+  tab.type = 'button'; tab.role = 'tab'; tab.textContent = title; tab.dataset.tab = title; panel.role = 'tabpanel'; panel.ariaLabel = title
+  if (list.length) { panel.append(...list.map(row)); $('panels').append(panel) }
+  tab.onclick = () => { panels.forEach((p) => (p.hidden = p !== panel)); for (const t of $('tabs').querySelectorAll('button')) { t.ariaSelected = String(t === tab); t.tabIndex = t === tab ? 0 : -1 } }
+  $('tabs').append(tab); panels.push(panel)
+}
+$('tabs').querySelector('button')!.click()
+$('tabs').onkeydown = (e) => {
+  const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key], all = [...$('tabs').querySelectorAll('button')]
+  if (step) { const t = all[(all.indexOf(document.activeElement as HTMLButtonElement) + step + all.length) % all.length]; t.click(); t.focus() }
 }
 
 function say(text: string) { problem.textContent = text; problem.hidden = !text }
@@ -38,9 +54,9 @@ function change(part: Partial<Look>) {
   for (const [b, key, v] of buttons) b.ariaPressed = String(String(look[key]) === v)
   for (const [input, key, colors] of mixers) { const v = String(look[key]); input.value = toColor(v, colors); input.classList.toggle('on', !(v in colors)) }
   if (role.value.trim() !== look.job) role.value = look.job
-  $('own').hidden = !look.extras.length; $('own').firstElementChild!.textContent = `Your own design is on: ${look.extras.length} ${look.extras.length === 1 ? 'shape' : 'shapes'}.`
-  const ok = valid(); tag.textContent = look.name.trim() || 'your name'
-  $('code').textContent = ok ? writeLook(ok) : 'Add a nickname and a role to get your code'
+  $('plain').hidden = !look.extras.length
+  const ok = valid(); tag.textContent = look.name.trim() || '?'
+  $('code').textContent = ok ? writeLook(ok) : ''; $('code').hidden = true
   history.replaceState(null, '', ok ? '#' + encodeURIComponent(writeLook(ok)) : location.pathname + location.search)
 }
 function read() {
@@ -57,20 +73,20 @@ paste.oninput = () => {
   try { const l = parseLook(line); name.value = l.name; change(l); paste.value = '' } catch (e) { say((e as Error).message) }
 }
 $('plain').onclick = () => change({ extras: [] })
-$('copydesign').onclick = () => void copy($('copydesign'), design)
-$('random').onclick = () => { const one = <T>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)]; change({ extras: [], ...Object.fromEntries(rows.map(([, k, v]) => [k, k === 'skin' ? Number(one(v)) : one(v)])) }) }
-function needName() { const ok = valid(); if (!ok) { const named = look.name.trim() && !/[^\p{L}\p{M}\p{N} _-]/u.test(look.name) && look.name.trim().length < 13; say(named ? 'Add a role first: up to 24 letters or numbers.' : 'Add a nickname first: 1 to 12 letters or numbers.'); (named ? role : name).focus() } return ok }
+$('copydesign').onclick = () => void copy($('copydesign'), design).then((done) => { if (!done) open('https://github.com/benchwerk/followland/blob/main/DESIGN.md') })
+$('random').onclick = () => { const one = <T>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)]; change({ extras: [], job: JOBS[Math.floor(Math.random() * JOBS.length)], ...Object.fromEntries(rows.map(([, k, v]) => [k, k === 'skin' ? Number(one(v)) : one(v)])) }) }
+function needName() { const ok = valid(); if (!ok) { const named = look.name.trim() && !/[^\p{L}\p{M}\p{N} _-]/u.test(look.name) && look.name.trim().length < 13; say(named ? 'Add a role, up to 24 letters.' : 'Add a nickname, up to 12 letters.'); (named ? role : name).focus() } return ok }
 async function copy(button: HTMLElement, text: string) {
   const old = (button.dataset.label ??= button.textContent!)
-  try { await navigator.clipboard.writeText(text); button.textContent = 'Copied'; setTimeout(() => (button.textContent = old), 1500) } catch { say('Your browser blocked copying. Select the text and copy it by hand.') }
+  try { await navigator.clipboard.writeText(text); say(''); button.textContent = 'Copied'; setTimeout(() => (button.textContent = old), 1500) } catch { return false }
+  return true
 }
-$('copy').onclick = () => { const ok = needName(); if (ok) void copy($('copy'), writeLook(ok)) }
-$('copyprompt').onclick = () => void copy($('copyprompt'), $('prompt').textContent!)
+$('copy').onclick = () => { const ok = needName(); if (ok) void copy($('copy'), writeLook(ok)).then((done) => { if (!done) { say('Copying is blocked here. Select the code and copy it.'); $('code').hidden = false; $('code').scrollIntoView({ block: 'end' }) } }) }
 $('save').onclick = async () => {
   const ok = needName(); if (!ok) return
   const blob = await new Promise<Blob>(async (r) => (await makeCard(ok)).toBlob((b) => r(b!), 'image/png'))
   const file = new File([blob], `followland-${ok.name.replace(/\s+/g, '-')}.png`, { type: 'image/png' })
-  if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }) } catch (e) { if ((e as Error).name !== 'AbortError') say('Saving did not work. Take a screenshot instead.') } return }
+  if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }) } catch (e) { if ((e as Error).name !== 'AbortError') say('Saving failed. Take a screenshot instead.') } return }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000)
 }
 

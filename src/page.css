@@ -6,42 +6,46 @@ body { margin: 0; background: #0b0c10; color: #f5f6f8; font: 16px/1.5 system-ui,
 #view { position: sticky; top: 0; z-index: 1; height: 42vh; height: 42svh; overflow: hidden; background: #cfe0dc }
 canvas { display: block; width: 100%; height: 100% }
 #tag { position: absolute; left: 0; top: 0; padding: 2px 12px 4px; border-radius: 99px; background: #fff; color: #16181a; font: 700 17px Grotesk; white-space: nowrap; box-shadow: 0 2px 8px #0005 }
-main { padding: 20px 18px 48px; max-width: 620px }
-.logo { display: block; width: max-content; margin: -8px 0 6px -8px }
+.logo { position: absolute; left: 6px; bottom: 6px }
 .logo img { display: block }
-h1, h2, b, button { font-family: Grotesk, sans-serif; font-weight: 700 }
-h1 { font-size: 26px; line-height: 1.15; margin: 0 0 18px }
-h2 { font-size: 20px; margin: 0 0 6px }
+main { padding: 18px 18px 28px; max-width: 560px }
+h1, button, label { font-family: Grotesk, sans-serif; font-weight: 700 }
+h1 { font-size: 26px; line-height: 1.15; margin: 0 0 14px }
 p { margin: 0 0 12px }
 a { color: inherit }
-b { display: block; font-size: 14px; margin-bottom: 6px }
-.row { display: block; margin: 0 0 18px; border: 0; padding: 0 }
-.options { display: flex; flex-wrap: wrap; gap: 8px }
-input, textarea, button { font-size: 16px; color: inherit; min-height: 44px; border-radius: 10px }
-textarea { display: block; font: 14px/1.5 Mono, monospace; padding: 10px 14px !important; resize: vertical }
-input, textarea { width: 100%; padding: 0 14px; background: #1b1e26; border: 1px solid #4a505e }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px }
+label { font-size: 13px; color: #a9afbc }
+input, textarea, button { font-size: 16px; color: #f5f6f8; min-height: 44px; border-radius: 10px }
+input, textarea { display: block; width: 100%; margin-top: 4px; padding: 0 14px; background: #1b1e26; border: 1px solid #4a505e; font-family: system-ui, sans-serif }
+textarea { font: 14px/1.5 Mono, monospace; padding: 10px 14px; margin: 12px 0; resize: vertical }
 button { padding: 0 15px; background: #1b1e26; border: 1px solid #3a3f4b; cursor: pointer }
+#tabs { display: flex; justify-content: space-between; margin: 18px 0 14px; border-bottom: 1px solid #2a2e38 }
+#tabs button { padding: 0 6px; background: none; border: 0; border-bottom: 3px solid transparent; border-radius: 0; color: #a9afbc }
+#tabs button[aria-selected=true] { color: #f5f6f8; border-color: #f5f6f8 }
+html { scroll-padding-bottom: 72px }
+::placeholder { color: #8b92a1; font-size: 14px }
+[role=tabpanel] { min-height: 164px }
+.options { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px }
+.options button { text-transform: capitalize }
+.options:has(.color) { display: grid; grid-template-columns: repeat(7, minmax(0, 44px)) }
 button[aria-pressed=true], .main { background: #f5f6f8; color: #0b0c10; border-color: #f5f6f8 }
-.color { width: 44px; padding: 0; border-radius: 50%; border: 0 }
+.color { aspect-ratio: 1; min-height: 0; padding: 0; border-radius: 50%; border: 0 }
 .color[aria-pressed=true] { outline: 3px solid #f5f6f8; outline-offset: 2px }
-input[type=color] { width: 44px; height: 44px; padding: 4px; border-radius: 50%; border: 2px dashed #7d8494; cursor: pointer }
+input[type=color] { width: 100%; height: auto; min-height: 0; aspect-ratio: 1; margin: 0; padding: 4px; border-radius: 50%; border: 2px dashed #7d8494; cursor: pointer }
 input[type=color]::-webkit-color-swatch { border: 0; border-radius: 50% }
 input[type=color]::-webkit-color-swatch-wrapper { padding: 0 }
 input[type=color].on { border: 3px solid #f5f6f8 }
-.first { margin: 26px 0; padding-bottom: 8px; border-bottom: 1px solid #2a2e38 }
-.first button { margin-bottom: 16px }
-main > h2 { margin-bottom: 14px }
 :focus-visible { outline: 3px solid #7db7ff; outline-offset: 2px }
-section { margin-top: 34px; padding-top: 24px; border-top: 1px solid #2a2e38 }
-code, pre { display: block; font: 14px/1.55 Mono, monospace; background: #1b1e26; padding: 12px 14px; border-radius: 10px; margin: 0 0 12px; white-space: pre-wrap; overflow-wrap: anywhere }
-.buttons { display: flex; gap: 10px }
-.buttons button { flex: 1 }
-.small { color: #a9afbc; font-size: 14px; margin-top: 14px }
+code { display: block; font: 14px/1.55 Mono, monospace; background: #1b1e26; padding: 12px 14px; border-radius: 10px; margin: 0 0 12px; overflow-wrap: anywhere }
+#actions { position: sticky; bottom: 0; display: flex; gap: 8px; padding: 10px 0; background: #0b0c10 }
+#actions button { flex: 1; padding: 0 8px; white-space: nowrap }
+.small { color: #a9afbc; font-size: 14px; margin: 6px 0 0 }
 #name, #role { scroll-margin-top: calc(42vh + 140px); scroll-margin-top: calc(42svh + 140px) }
 #problem { position: sticky; top: calc(42vh + 8px); top: calc(42svh + 8px); z-index: 1; background: #5a1f1f; padding: 10px 14px; border-radius: 10px }
+@media (max-width: 359px) { #actions { gap: 6px } #actions button { padding: 0 4px; font-size: 14px } }
 @media (min-width: 900px) {
-  body { display: grid; grid-template-columns: 1fr minmax(420px, 620px) }
+  body { display: grid; grid-template-columns: 1fr minmax(420px, 520px) }
   #view { height: 100vh }
-  main { padding: 40px 36px }
+  main { padding: 48px 36px }
   #problem { top: 8px }
 }
